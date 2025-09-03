@@ -1,0 +1,5 @@
+world_file_path: /var/lib/portage/world
+portages_dest: "{{ ansible_env.HOME }}/Backup/Portages/portage.tar.gz"
+world_dest: "{{ ansible_env.HOME }}/Backup/Worlds/gentoo-world.txt"
+backup_timestamped: true
+git_commit_enabled: false

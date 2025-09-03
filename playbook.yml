@@ -1,0 +1,6 @@
+- hosts: neo_machine
+  roles:
+    - role: gentoo_backup
+      tags:
+        - gentoo
+

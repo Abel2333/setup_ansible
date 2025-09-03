@@ -1,0 +1,7 @@
+- name: Backup world file
+  import_tasks: backup.yml
+  tags: backup
+
+- name: Restore world file
+  import_tasks: restore.yml
+  tags: restore

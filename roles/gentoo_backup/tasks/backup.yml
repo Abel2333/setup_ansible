@@ -1,0 +1,84 @@
+- name: Ensure backup directory exists
+  file:
+    path: "{{ world_dest | dirname }}"
+    state: directory
+    mode: '0755'
+
+- name: Backup Gentoo world file
+  copy:
+    src: "{{ world_file_path }}"
+    dest: "{{ world_dest }}"
+    remote_src: true
+    mode: '0644'
+
+- name: Optional - Timestamped backup
+  copy:
+    src: "{{ world_file_path }}"
+    dest: "{{ world_dest }}.{{ ansible_date_time.iso8601 }}"
+    remote_src: true
+    mode: '0644'
+  when: backup_timestamped
+
+- name: Ensure backup directory exists
+  file:
+    path: /tmp/portage_backup
+    state: directory
+    mode: '0755'
+  become: true
+
+- name: Ensure backup output directory exists
+  file:
+    path: "{{ portages_dest | dirname }}"
+    state: directory
+    mode: '0755'
+
+- name: Copy single files
+  copy:
+    src: "{{ item.src }}"
+    dest: "/tmp/portage_backup/{{ item.dest }}"
+    remote_src: true
+    mode: '0644'
+  loop:
+    - { src: '/etc/portage/make.conf', dest: 'make.conf' }
+  become: true
+
+- name: Sync directories (pull from remote to controller)
+  synchronize:
+    src: "{{ item.src }}/"
+    dest: "/tmp/portage_backup/{{ item.dest }}/"
+    mode: pull
+    rsync_path: "rsync"  # 远端以 root 运行 rsync，读取受限目录
+    dest_port: "{{ (ansible_port | default(ansible_ssh_port) | default(22)) | int }}"
+  loop:
+    - { src: '/etc/portage/package.use', dest: 'package.use' }
+    - { src: '/etc/portage/package.mask', dest: 'package.mask' }
+    - { src: '/etc/portage/package.accept_keywords', dest: 'package.accept_keywords' }
+    - { src: '/etc/portage/package.license', dest: 'package.license' }
+    - { src: '/etc/portage/package.use.unmask', dest: 'package.use.unmask' }
+    - { src: '/etc/portage/repos.conf', dest: 'repos.conf' }
+    - { src: '/etc/portage/binrepos.conf', dest: 'binrepos.conf' }
+    - { src: '/etc/portage/savedconfig', dest: 'savedconfig' }
+  delegate_to: localhost
+  become: true
+
+- name: Create tarball of selected Portage config
+  archive:
+    path: /tmp/portage_backup
+    dest: "{{ portages_dest }}"
+    format: gz
+    force_archive: true
+  become: true
+
+- name: Optional - Timestamped backup
+  copy:
+    src: "{{ portages_dest }}"
+    dest: "{{ portages_dest }}.{{ ansible_date_time.iso8601 }}"
+    remote_src: true
+    mode: '0644'
+  when: backup_timestamped
+
+- name: Clean up temporary backup directory
+  file:
+    path: /tmp/portage_backup
+    state: absent
+  become: true

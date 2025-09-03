@@ -1,0 +1,13 @@
+project_name: dify_embed
+
+# Remote Server Address  运行的服务器地址(当前本机须有ssh登录权限)
+remote_host: localhost
+
+# 运行 ansible 的python 二进制文件
+python_bin: /home/abel/Tools/ansible-venv/bin/python
+
+# 远程服务器的用户名，默认与当前系统用户名一致，也可以修改成固定名称，如：root
+remote_host_ssh_user: "{{ lookup('env', 'USER') }}"
+
+remote_host_ssh_local_keyfile: ~/.ssh/id_ed25519
+remote_host_ssh_port: 22
